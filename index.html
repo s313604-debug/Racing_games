@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ 極速風暴：REAL STORM 賽道生存 ⚡</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: #020205;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: white;
+            overflow: hidden;
+            user-select: none;
+        }
+        #game-container {
+            position: relative;
+            width: 440px;
+            height: 650px;
+            background: #0a0b10;
+            border: 4px solid #1a1c2e;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 0 60px rgba(0, 255, 204, 0.4);
+        }
+        
+        /* 頂部數據儀表板 HUD */
+        #hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: flex;
+            justify-content: space-between;
+            background: rgba(8, 10, 20, 0.92);
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-size: 14px;
+            z-index: 10;
+            pointer-events: none;
+            border: 1px solid #252945;
+            backdrop-filter: blur(6px);
+        }
+        .hud-item span {
+            color: #00ffcc;
+            font-weight: bold;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 20px;
+        }
+        #lbl-time {
+            color: #ff3366;
+            text-shadow: 0 0 10px rgba(255,51,102,0.6);
+        }
+        canvas {
+            display: block;
+            background: #14161d;
+        }
+        
+        /* 所有覆蓋面板的通用樣式 */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            text-align: center;
+            padding: 30px;
+            transition: all 0.4s ease-in-out;
+        }
+        
+        /* 🔥 [1] 吸睛動態主視覺畫面（具備光影流線與極其漂亮的展示車） */
+        #main-screen {
+            background: radial-gradient(circle at center, #1b133a 0%, #070814 70%, #010206 100%);
+            cursor: pointer;
+        }
+        #main-screen h1 {
+            font-size: 50px;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 5px;
+            text-shadow: 0 0 10px #00ffcc, 0 0 30px #00ffcc;
+            animation: titlePulse 1s infinite alternate;
+            z-index: 2;
+        }
+        .main-subtitle {
+            font-size: 14px;
+            color: #ff3366;
+            margin-top: 5px;
+            font-weight: bold;
+            letter-spacing: 10px;
+            text-shadow: 0 0 8px rgba(255,51,102,0.6);
+            z-index: 2;
+        }
+        .preview-box {
+            width: 100%;
+            height: 220px;
+            margin-top: 25px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+        }
+        .click-tip {
+            margin-top: 35px;
+            font-size: 15px;
+            color: #ffffff;
+            letter-spacing: 4px;
+            font-weight: bold;
+            background: linear-gradient(90deg, rgba(255,51,102,0.2), rgba(0,255,204,0.2));
+            padding: 12px 28px;
+            border-radius: 30px;
+            border: 1px solid rgba(255,255,255,0.2);
+            animation: blink 1s infinite;
+            z-index: 2;
+            box-shadow: 0 0 15px rgba(0,255,204,0.2);
+        }
+
+        /* 📋 [2] 開始選單畫面（點擊主畫面後才顯示，與主畫面風格截然不同） */
+        #start-screen { 
+            background: linear-gradient(180deg, #090b16 0%, #151a30 100%); 
+        }
+        
+        /* 🏁 [3-5] 其他狀態畫面 */
+        #next-screen { background: rgba(4, 18, 18, 0.98); }
+        #gameover-screen { background: rgba(24, 4, 8, 0.99); }
+        #victory-screen { background: linear-gradient(to bottom, #050616 0%, #122244 100%); }
+
+        h2 {
+            font-size: 34px;
+            color: #00ffcc;
+            margin-bottom: 15px;
+            text-shadow: 0 0 15px rgba(0,255,204,0.4);
+        }
+        p {
+            margin-bottom: 15px;
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: #b0b7dd;
+        }
+        .highlight {
+            color: #ffff00;
+            font-weight: bold;
+        }
+        
+        /* 📊 歷史每局紀錄看板 */
+        .history-box {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid #2c3259;
+            padding: 10px;
+            border-radius: 14px;
+            margin-bottom: 15px;
+            width: 100%;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .history-title {
+            font-size: 13px;
+            color: #ff3366;
+            font-weight: bold;
+            margin-bottom: 6px;
+            text-align: left;
+        }
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            color: #d1d6f3;
+        }
+        .history-table th, .history-table td {
+            padding: 6px 4px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .history-table th {
+            color: #69709c;
+            font-weight: 600;
+        }
+        .history-box::-webkit-scrollbar { width: 4px; }
+        .history-box::-webkit-scrollbar-thumb { background: #3d457a; border-radius: 2px; }
+        
+        /* 🟢 按鈕風格 */
+        button {
+            background: linear-gradient(180deg, #ff3366 0%, #bc0a3a 100%);
+            color: #ffffff;
+            border: none;
+            padding: 14px 45px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 5px 25px rgba(255,51,102,0.4);
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        #btn-start {
+            background: linear-gradient(180deg, #00ffcc 0%, #00997a 100%);
+            color: #05070a;
+            box-shadow: 0 5px 25px rgba(0,255,204,0.4);
+        }
+        button:hover {
+            background: #ffffff;
+            color: #000;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(255,255,255,0.5);
+        }
+        
+        .hide { display: none !important; }
+
+        /* 🎂 通關大蛋糕體 */
+        .cake-container {
+            font-size: 110px;
+            margin-bottom: 20px;
+            animation: bounce 0.6s infinite alternate cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            filter: drop-shadow(0 0 30px rgba(255, 215, 0, 0.7));
+        }
+
+        /* 🎬 特效動畫 */
+        @keyframes titlePulse {
+            from { text-shadow: 0 0 12px #00ffcc, 0 0 20px #00ffcc; transform: scale(1); }
+            to { text-shadow: 0 0 25px #33ffea, 0 0 40px #00ffcc; transform: scale(1.03); }
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 0.5; transform: scale(0.98); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-30px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="hud" class="hide">
+            <div class="hud-item">關卡 STAGE: <span id="lbl-level">1</span>/5</div>
+            <div class="hud-item">分數 SCORE: <span id="lbl-score">0</span></div>
+            <div class="hud-item">時間 TIME: <span id="lbl-time">30</span>s</div>
+        </div>
+
+        <canvas id="gameCanvas" width="440" height="650"></canvas>
+
+        <div id="main-screen" class="screen">
+            <h1>REAL STORM</h1>
+            <div class="main-subtitle">HYPER DRIVE</div>
+            
+            <div class="preview-box">
+                <canvas id="previewCanvas" width="180" height="220" style="background:transparent;"></canvas>
+            </div>
+            
+            <div class="click-tip">點 擊 螢 幕 載 入 賽 事</div>
+        </div>
+
+        <div id="start-screen" class="screen hide">
+            <h2>RACE SYSTEM</h2>
+            
+            <div class="history-box">
+                <div class="history-title">📊 歷局賽事生涯紀錄：</div>
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>場次</th>
+                            <th>最終戰績</th>
+                            <th>獲得總分</th>
+                            <th>生存時間</th>
+                        </tr>
+                    </thead>
+                    <tbody id="start-history-rows">
+                        <tr>
+                            <td colspan="4" style="color:#69709c;">暫無歷史出賽紀錄</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p>
+                歡迎來到超跑生存賽！挑戰共包含 <span class="highlight">5 個極限關卡</span>。<br>
+                隨著關卡推進：路上<span class="highlight">車輛會增多且敵車車速顯著變快</span>！<br>
+                每一關限時挑戰，<span class="highlight">每通過一關下一關額外加 10 秒</span>！<br>
+                無分數上限，每成功淨超越一輛敵對障礙車，即獲得 <span class="highlight">50 分</span>。
+            </p>
+            <p style="font-size: 11px; color: #00ffcc; margin-bottom: 15px; font-weight: bold; letter-spacing: 0.5px;">
+                操控：左右移動 (← / → 或 A / D) ． 加速減速 (↑ / ↓ 或 W / S)
+            </p>
+            
+            <button id="btn-start">開始遊戲 START</button>
+        </div>
+
+        <div id="next-screen" class="screen hide">
+            <h2 style="color: #00ffcc;">STAGE CLEAR</h2>
+            <p id="next-info" style="font-size: 15px;"></p>
+            <button id="btn-next" style="background: linear-gradient(180deg, #00ffcc 0%, #00997a 100%); color:#000;">前進下一關 NEXT</button>
+        </div>
+
+        <div id="gameover-screen" class="screen hide">
+            <h2 style="color: #ff3366; text-shadow: 0 0 15px rgba(255,51,102,0.5);">GAME OVER</h2>
+            <p style="color: #ff4d66; margin-bottom: 10px; font-weight: bold;">車體發生毀滅性撞擊！挑戰結束。</p>
+            
+            <div class="history-box">
+                <div class="history-title">📊 本局與歷史戰績比較：</div>
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>場次</th>
+                            <th>最終戰績</th>
+                            <th>獲得總分</th>
+                            <th>生存時間</th>
+                        </tr>
+                    </thead>
+                    <tbody id="go-history-rows"></tbody>
+                </table>
+            </div>
+            
+            <button id="btn-restart">重新開始 RESTART</button>
+        </div>
+
+        <div id="victory-screen" class="screen hide">
+            <div class="cake-container">🎂</div>
+            <h2 style="color: #ffff00; text-shadow: 0 0 25px rgba(255,255,0,0.6);">LEGENDARY CHAMPION!</h2>
+            
+            <div class="history-box" style="border-color: #ffff00;">
+                <div class="history-title" style="color: #ffff00;">🏆 傳奇名人堂紀錄：</div>
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>場次</th>
+                            <th>最終戰績</th>
+                            <th>獲得總分</th>
+                            <th>生存時間</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vic-history-rows"></tbody>
+                </table>
+            </div>
+
+            <p>神乎其技！你成功征服了全部 5 關的瘋狂極速夾擊！<br>奉上無上榮耀的巨型大蛋糕，祝賀完美封王！</p>
+            <button id="btn-victory-restart" style="background: linear-gradient(180deg, #ffff00 0%, #b3a000 100%); color:#000;">再戰一局 PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const pCanvas = document.getElementById('previewCanvas');
+        const pCtx = pCanvas.getContext('2d');
+
+        // UI 節點
+        const hud = document.getElementById('hud');
+        const mainScreen = document.getElementById('main-screen');
+        const startScreen = document.getElementById('start-screen');
+        const nextScreen = document.getElementById('next-screen');
+        const gameoverScreen = document.getElementById('gameover-screen');
+        const victoryScreen = document.getElementById('victory-screen');
+        
+        const lblLevel = document.getElementById('lbl-level');
+        const lblScore = document.getElementById('lbl-score');
+        const lblTime = document.getElementById('lbl-time');
+        
+        const btnStart = document.getElementById('btn-start');
+        const btnNext = document.getElementById('btn-next');
+        const btnRestart = document.getElementById('btn-restart');
+        const btnVictoryRestart = document.getElementById('btn-victory-restart');
+
+        // 核心遊戲變數
+        let gameState = 'MAIN'; 
+        let level = 1;
+        let score = 0;
+        let timeLeft = 30;
+        let totalTimePlayed = 0; 
+        let gameCount = 0; 
+        let timerInterval;
+        let animationFrameId;
+        
+        // 主畫面漂亮車子的漂浮動畫參數
+        let previewCarY = 45;
+        let previewDirection = 1;
+
+        let gameHistory = [];
+
+        // 5 個關卡的難度結構 (車輛數遞增、基礎車速大幅變快)
+        const levelConfig = {
+            1: { enemyCount: 2, minSpeed: 4.0, maxSpeed: 5.5, baseTime: 30 },
+            2: { enemyCount: 3, minSpeed: 5.5, maxSpeed: 7.5, baseTime: 40 }, // 每過一關時間加10秒
+            3: { enemyCount: 4, minSpeed: 7.5, maxSpeed: 10.0, baseTime: 50 },
+            4: { enemyCount: 5, minSpeed: 10.0, maxSpeed: 13.0, baseTime: 60 },
+            5: { enemyCount: 6, minSpeed: 13.0, maxSpeed: 16.5, baseTime: 70 }
+        };
+
+        let roadOffset = 0;
+        let roadSpeed = 6; 
+
+        // 玩家車款：極其流線的紅色賽事跑車
+        const player = {
+            x: 200,
+            y: 500,
+            width: 44,
+            height: 80,
+            type: 'player',    
+            baseSpeedX: 6.5,     
+            currentSpeedY: 6,   
+            minSpeedY: 3.5,     
+            maxSpeedY: 16.0     
+        };
+
+        let enemies = [];
+        // 四種截然不同的敵對障礙車款式
+        const enemyTypes = ['racing', 'sedan', 'hatchback', 'suv']; 
+        const keys = { Left: false, Right: false, Up: false, Down: false };
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.Left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.Right = true;
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.Up = true;
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.Down = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.Left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.Right = false;
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.Up = false;
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.Down = false;
+        });
+
+        // 點擊主畫面任意處 ➡️ 載入開始畫面 (Race Menu)
+        mainScreen.addEventListener('click', () => {
+            if (gameState === 'MAIN') {
+                gameState = 'START_MENU';
+                mainScreen.classList.add('hide');
+                updateHistoryTables('start-history-rows');
+                startScreen.classList.remove('hide');
+            }
+        });
+
+        function spawnEnemy(index, isGameInit = false) {
+            const width = 44;
+            const height = 80;
+            const lanes = [58, 144, 230, 316]; 
+            const x = lanes[Math.floor(Math.random() * lanes.length)];
+            const y = isGameInit ? -130 - (index * 195) - (Math.random() * 60) : -130 - (Math.random() * 100);
+            
+            const cfg = levelConfig[level];
+            const speed = cfg.minSpeed + Math.random() * (cfg.maxSpeed - cfg.minSpeed);
+            const type = enemyTypes[Math.floor(Math.random() * enemyTypes.length)]; 
+
+            return { x, y, width, height, speed, type };
+        }
+
+        function initLevel() {
+            enemies = [];
+            const count = levelConfig[level].enemyCount;
+            for (let i = 0; i < count; i++) {
+                enemies.push(spawnEnemy(i, true));
+            }
+            player.x = 198; 
+            player.currentSpeedY = 6;
+            timeLeft = levelConfig[level].baseTime; 
+            
+            lblLevel.textContent = level;
+            lblScore.textContent = score;
+            lblTime.textContent = timeLeft;
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (gameState === 'PLAYING') {
+                    timeLeft--;
+                    totalTimePlayed++;
+                    lblTime.textContent = timeLeft;
+                    
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        processStageClear();
+                    }
+                }
+            }, 1000);
+        }
+
+        function runGame() {
+            if(level === 1 && totalTimePlayed === 0) {
+                gameCount++; 
+            }
+            gameState = 'PLAYING';
+            startScreen.classList.add('hide');
+            gameoverScreen.classList.add('hide');
+            victoryScreen.classList.add('hide');
+            nextScreen.classList.add('hide');
+            hud.classList.remove('hide');
+
+            initLevel();
+            startTimer();
+            tick();
+        }
+
+        function processStageClear() {
+            cancelAnimationFrame(animationFrameId);
+            clearInterval(timerInterval);
+            
+            if (level === 5) {
+                gameState = 'VICTORY';
+                hud.classList.add('hide');
+                
+                saveCurrentGameRecord("完美通關 🏆");
+                updateHistoryTables('vic-history-rows');
+                
+                victoryScreen.classList.remove('hide');
+            } else {
+                gameState = 'NEXT_LEVEL';
+                document.getElementById('next-info').innerHTML = `成功通過第 <span class="highlight">${level}</span> 關！<br>下一關生存時間將調整為 <span class="highlight">${levelConfig[level+1].baseTime} 秒</span>，且車流將更密集、車速更狂暴！`;
+                nextScreen.classList.remove('hide');
+            }
+        }
+
+        function gameOver() {
+            gameState = 'GAMEOVER';
+            cancelAnimationFrame(animationFrameId);
+            clearInterval(timerInterval);
+            hud.classList.add('hide');
+            
+            saveCurrentGameRecord(`終止於第 ${level} 關`);
+            updateHistoryTables('go-history-rows');
+            
+            gameoverScreen.classList.remove('hide');
+        }
+
+        function saveCurrentGameRecord(endStatus) {
+            gameHistory.unshift({
+                id: gameCount,
+                level: endStatus,
+                score: score,
+                time: totalTimePlayed
+            });
+        }
+
+        function updateHistoryTables(tbodyId) {
+            const tbody = document.getElementById(tbodyId);
+            tbody.innerHTML = "";
+            
+            if (gameHistory.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="color:#69709c;">暫無歷史出賽紀錄</td></tr>`;
+                return;
+            }
+            
+            gameHistory.forEach(record => {
+                const row = document.createElement('tr');
+                if(record.id === gameCount && tbodyId !== 'start-history-rows') {
+                    row.style.color = "#00ffcc";
+                    row.style.fontWeight = "bold";
+                }
+                row.innerHTML = `
+                    <td>#${record.id}</td>
+                    <td>${record.level}</td>
+                    <td>${record.score}</td>
+                    <td>${record.time} 秒</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function checkCollision(rect1, rect2) {
+            // 四邊內縮 3 像素實施精準 hitbox 包圍判定
+            return rect1.x + 3 < rect2.x + rect2.width - 3 &&
+                   rect1.x + rect1.width - 3 > rect2.x + 3 &&
+                   rect1.y + 3 < rect2.y + rect2.height - 3 &&
+                   rect1.y + rect1.height - 3 > rect2.y + 3;
+        }
+
+        // 🛠️ 高階幾何車體美學引擎 (負責精細渲染 5 款截然不同的車輛)
+        function drawDetailedCar(renderCtx, car, customX = null, customY = null, isMainPreview = false) {
+            const x = customX !== null ? customX : car.x;
+            const y = customY !== null ? customY : car.y;
+            const w = car.width;
+            const h = car.height;
+
+            renderCtx.save();
+            // 立體車身環境陰影
+            renderCtx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+            renderCtx.shadowBlur = isMainPreview ? 15 : 6;
+            renderCtx.shadowOffsetY = isMainPreview ? 8 : 4;
+
+            // 四輪配置
+            renderCtx.fillStyle = '#111215';
+            renderCtx.fillRect(x - 3, y + 12, 4, 16);      
+            renderCtx.fillRect(x + w - 1, y + 12, 4, 16);  
+            renderCtx.fillRect(x - 3, y + h - 26, 4, 16);  
+            renderCtx.fillRect(x + w - 1, y + h - 26, 4, 16); 
+            
+            // 銀鉻合金鋼圈細節
+            renderCtx.fillStyle = '#a5b7c4';
+            renderCtx.fillRect(x - 2, y + 16, 2, 8); renderCtx.fillRect(x + w, y + 16, 2, 8);
+            renderCtx.fillRect(x - 2, y + h - 22, 2, 8); renderCtx.fillRect(x + w, y + h - 22, 2, 8);
+
+            renderCtx.restore();
+            renderCtx.save();
+
+            if (car.type === 'player') {
+                // 🏎️ 款式 [玩家]：烈焰紅超跑 (空力擾流收腰寬體、大型碳纖一體式尾翼)
+                let bodyGrd = renderCtx.createLinearGradient(x, y, x + w, y);
+                bodyGrd.addColorStop(0, '#e60016'); 
+                bodyGrd.addColorStop(0.5, '#ff5967'); 
+                bodyGrd.addColorStop(1, '#ad0010');
+                renderCtx.fillStyle = bodyGrd;
+
+                renderCtx.beginPath();
+                renderCtx.moveTo(x + w*0.22, y); 
+                renderCtx.lineTo(x + w*0.78, y);
+                renderCtx.quadraticCurveTo(x + w, y + h*0.12, x + w*0.96, y + h*0.3);
+                renderCtx.lineTo(x + w*0.85, y + h*0.56); 
+                renderCtx.lineTo(x + w*0.96, y + h*0.84);
+                renderCtx.lineTo(x + w*0.76, h + y); 
+                renderCtx.lineTo(x + w*0.24, h + y);
+                renderCtx.lineTo(x + w*0.04, y + h*0.84); 
+                renderCtx.lineTo(x + w*0.15, y + h*0.56);
+                renderCtx.lineTo(x, y + h*0.3); 
+                renderCtx.quadraticCurveTo(x, y + h*0.12, x + w*0.22, y);
+                renderCtx.closePath(); 
+                renderCtx.fill();
+
+                // 引擎蓋雙進氣道
+                renderCtx.fillStyle = 'rgba(0,0,0,0.3)';
+                renderCtx.fillRect(x + w*0.3, y + h*0.12, w*0.12, h*0.05);
+                renderCtx.fillRect(x + w*0.58, y + h*0.12, w*0.12, h*0.05);
+
+                // 流線型深黑前擋風玻璃
+                renderCtx.fillStyle = '#1a2233';
+                renderCtx.beginPath();
+                renderCtx.moveTo(x + w*0.18, y + h*0.3);
+                renderCtx.lineTo(x + w*0.82, y + h*0.3);
+                renderCtx.lineTo(x + w*0.72, y + h*0.52);
+                renderCtx.lineTo(x + w*0.28, y + h*0.52);
+                renderCtx.closePath(); 
+                renderCtx.fill();
+
+                // 碳纖黑競技跑車尾翼
+                renderCtx.fillStyle = '#0f1013';
+                renderCtx.fillRect(x - 4, y + h - 6, w + 8, 5);
+
+                // 噴火特效 (主視覺常駐，遊戲中按前進加速時噴發)
+                if (isMainPreview || (gameState === 'PLAYING' && keys.Up)) {
+                    let fireGrd = renderCtx.createLinearGradient(x, y+h, x, y+h+20);
+                    fireGrd.addColorStop(0, '#00ffff'); 
+                    fireGrd.addColorStop(0.3, '#0066ff'); 
+                    fireGrd.addColorStop(1, 'rgba(0,0,0,0)');
+                    renderCtx.fillStyle = fireGrd;
+                    renderCtx.fillRect(x + 6, y + h, 9, 18); 
+                    renderCtx.fillRect(x + w - 15, y + h, 9, 18);
+                }
+                
+                // 耀眼車頭燈與車尾煞車燈
+                renderCtx.fillStyle = '#fffda8'; 
+                renderCtx.fillRect(x + 4, y + 2, 6, 3); renderCtx.fillRect(x + w - 10, y + 2, 6, 3);
+                renderCtx.fillStyle = (gameState === 'PLAYING' && keys.Down) ? '#ff0022' : '#9e000f'; 
+                renderCtx.fillRect(x + 3, y + h - 3, 6, 3); renderCtx.fillRect(x + w - 9, y + h - 3, 6, 3);
+
+            } else if (car.type === 'racing') {
+                // 🟨 款式 [敵車1]：拉力運動賽車 (競速明黃、對稱車頭黑條紋拉花)
+                renderCtx.fillStyle = '#ffcc00'; 
+                renderCtx.fillRect(x, y + h*0.05, w, h*0.9);
+                renderCtx.beginPath(); renderCtx.arc(x + w/2, y + h*0.05, w/2, Math.PI, 0, false); renderCtx.fill();
+                renderCtx.fillStyle = '#1a1a1a';
+                renderCtx.fillRect(x + w*0.24, y, 4, h*0.28); renderCtx.fillRect(x + w*0.66, y, 4, h*0.28);
+                renderCtx.fillStyle = '#222730'; renderCtx.fillRect(x + w*0.14, y + h*0.36, w*0.7, h*0.18);
+                renderCtx.fillStyle = '#ffffff'; renderCtx.fillRect(x + 3, y + 2, 5, 2); renderCtx.fillRect(x + w - 8, y + 2, 5, 2);
+                renderCtx.fillStyle = '#ee0000'; renderCtx.fillRect(x + 4, y + h - 2, 5, 2); renderCtx.fillRect(x + w - 9, y + h - 2, 5, 2);
+
+            } else if (car.type === 'sedan') {
+                // ⬛ 款式 [敵車2]：尊榮高階商務轎車 (金屬質感黑、方正大氣、精細銀鉻格柵)
+                let sedanGrd = renderCtx.createLinearGradient(x, y, x+w, y);
+                sedanGrd.addColorStop(0, '#1e2022'); sedanGrd.addColorStop(0.5, '#474c52'); sedanGrd.addColorStop(1, '#1e2022');
+                renderCtx.fillStyle = sedanGrd; renderCtx.fillRect(x + w*0.04, y, w*0.92, h); 
+                renderCtx.fillStyle = '#b8c6d1'; renderCtx.fillRect(x + w*0.25, y + 3, w*0.5, 2);
+                renderCtx.fillStyle = '#0b0d10'; renderCtx.fillRect(x + w*0.12, y + h*0.25, w*0.76, h*0.16); 
+                renderCtx.fillRect(x + w*0.16, y + h*0.64, w*0.68, h*0.12); 
+                renderCtx.fillStyle = '#eef3f8'; renderCtx.fillRect(x + 2, y + 1, 6, 3); renderCtx.fillRect(x + w - 8, y + 1, 6, 3);
+
+            } else if (car.type === 'hatchback') {
+                // 🟦 款式 [敵車3]：鋼砲兩廂掀背車 (電鍍亮藍、緊湊車尾、復古黃色圓大燈)
+                renderCtx.fillStyle = '#005bcc'; renderCtx.beginPath(); renderCtx.roundRect(x, y, w, h - 4, 7); renderCtx.fill();
+                renderCtx.fillStyle = '#15171a'; renderCtx.fillRect(x + w*0.22, y + h*0.08, w*0.56, h*0.08);
+                renderCtx.fillStyle = '#252b33'; renderCtx.fillRect(x + w*0.1, y + h*0.32, w*0.8, h*0.28);
+                renderCtx.fillStyle = '#ffea50';
+                renderCtx.beginPath(); renderCtx.arc(x + 7, y + 4, 3, 0, Math.PI*2); renderCtx.fill();
+                renderCtx.beginPath(); renderCtx.arc(x + w - 7, y + 4, 3, 0, Math.PI*2); renderCtx.fill();
+
+            } else if (car.type === 'suv') {
+                // 🟩 款式 [敵車4]：硬派全尺寸越野吉普車 (森林軍綠、車頂越野四連探照燈)
+                renderCtx.fillStyle = '#424a38'; renderCtx.fillRect(x + 1, y, w - 2, h);
+                renderCtx.fillStyle = '#1a1b1d'; renderCtx.fillRect(x + w*0.15, y, w*0.7, 4);
+                renderCtx.fillStyle = '#121315'; renderCtx.fillRect(x + w*0.08, y + h*0.28, w*0.84, h*0.36);
+                renderCtx.fillStyle = '#ffffff'; 
+                renderCtx.fillRect(x + 5, y + h*0.23, 5, 3); renderCtx.fillRect(x + 14, y + h*0.23, 5, 3);
+                renderCtx.fillRect(x + 23, y + h*0.23, 5, 3); renderCtx.fillRect(x + 32, y + h*0.23, 5, 3);
+            }
+
+            renderCtx.restore();
+        }
+
+        // 🖼️ 主畫面專用：極其漂亮超跑的霓虹光暈與上下漂浮動畫
+        function updateAndDrawPreviewCar() {
+            if (gameState !== 'MAIN') return;
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+            
+            // 科技感漂浮
+            previewCarY += 0.28 * previewDirection;
+            if (previewCarY > 58 || previewCarY < 38) previewDirection *= -1;
+            
+            // 下方底層絢麗霓虹光暈
+            pCtx.save();
+            pCtx.shadowColor = '#00ffcc';
+            pCtx.shadowBlur = 25;
+            pCtx.fillStyle = 'rgba(0, 255, 204, 0.15)';
+            pCtx.beginPath();
+            pCtx.ellipse(pCanvas.width/2, previewCarY + 40, 32, 50, 0, 0, Math.PI*2);
+            pCtx.fill();
+            pCtx.restore();
+
+            const previewPlayer = { type: 'player', width: 44, height: 80 };
+            
+            // 調用畫車引擎，放大寬度置中擺放，展現霸氣感
+            pCtx.save();
+            pCtx.translate(pCanvas.width/2 - 22, previewCarY);
+            drawDetailedCar(pCtx, previewPlayer, 0, 0, true);
+            pCtx.restore();
+
+            requestAnimationFrame(updateAndDrawPreviewCar);
+        }
+
+        function update() {
+            // 加速與減速動力慣性
+            if (keys.Up && player.currentSpeedY < player.maxSpeedY) player.currentSpeedY += 0.18;
+            if (keys.Down && player.currentSpeedY > player.minSpeedY) player.currentSpeedY -= 0.18;
+
+            if (!keys.Up && !keys.Down) {
+                if (player.currentSpeedY > 6) player.currentSpeedY -= 0.08;
+                if (player.currentSpeedY < 6) player.currentSpeedY += 0.08;
+            }
+
+            roadSpeed = player.currentSpeedY;
+
+            if (keys.Left && player.x > 50) player.x -= player.baseSpeedX;
+            if (keys.Right && player.x < canvas.width - 50 - player.width) player.x += player.baseSpeedX;
+
+            roadOffset += roadSpeed;
+            if (roadOffset >= 60) roadOffset = 0;
+
+            enemies.forEach((enemy, index) => {
+                enemy.y += (enemy.speed * 0.45) + (roadSpeed - 5.2);
+
+                // 順暢避開並淨越過敵車加 50 分
+                if (enemy.y > canvas.height) {
+                    score += 50; 
+                    lblScore.textContent = score;
+                    enemies[index] = spawnEnemy(index, false);
+                }
+
+                if (checkCollision(player, enemy)) {
+                    gameOver();
+                }
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#090a10'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#191b22'; ctx.fillRect(45, 0, canvas.width - 90, canvas.height);
+
+            // 雙側動態霓虹流光路肩
+            const isNeonOn = Math.floor(roadOffset / 30) % 2 === 0;
+            ctx.fillStyle = isNeonOn ? '#ff3366' : '#ffffff'; ctx.fillRect(41, 0, 4, canvas.height);
+            ctx.fillStyle = isNeonOn ? '#ffffff' : '#ff3366'; ctx.fillRect(canvas.width - 45, 0, 4, canvas.height);
+
+            // 車道劃分虛線
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            const laneLines = [137, 220, 303]; 
+            for (let y = roadOffset - 60; y < canvas.height; y += 60) {
+                laneLines.forEach(lineX => { ctx.fillRect(lineX, y, 3, 32); });
+            }
+
+            drawDetailedCar(ctx, player);
+            enemies.forEach(enemy => { drawDetailedCar(ctx, enemy); });
+        }
+
+        function tick() {
+            if (gameState !== 'PLAYING') return;
+            update();
+            if (gameState === 'PLAYING') {
+                draw();
+                animationFrameId = requestAnimationFrame(tick);
+            }
+        }
+
+        function resetToStartMenu() {
+            cancelAnimationFrame(animationFrameId);
+            clearInterval(timerInterval);
+            
+            level = 1; score = 0; totalTimePlayed = 0;
+            gameoverScreen.classList.add('hide');
+            victoryScreen.classList.add('hide');
+            nextScreen.classList.add('hide');
+            hud.classList.add('hide');
+            
+            updateHistoryTables('start-history-rows');
+            startScreen.classList.remove('hide');
+            gameState = 'START_MENU';
+        }
+
+        function advanceToNextLevel() {
+            level++;
+            runGame();
+        }
+
+        // 按鈕點擊事件配置
+        btnStart.addEventListener('click', runGame);
+        btnNext.addEventListener('click', advanceToNextLevel);
+        btnRestart.addEventListener('click', resetToStartMenu);
+        btnVictoryRestart.addEventListener('click', resetToStartMenu);
+
+        // 初始化渲染
+        updateAndDrawPreviewCar();
+        draw();
+    </script>
+</body>
+</html>
